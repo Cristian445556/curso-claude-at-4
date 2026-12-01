@@ -1,32 +1,57 @@
 <div class="fade-in">
   <div class="page-header">
     <div class="header-back">
-      <a [routerLink]="listUrl" class="back-link">
-        <lucide-icon name="chevron-left" [size]="18"></lucide-icon>
+      <a [routerLink]="listUrl" class="back-link" aria-label="Volver al listado de platos">
+        <lucide-icon name="chevron-left" [size]="18" aria-hidden="true"></lucide-icon>
       </a>
-      <div class="fake-title">{{ pageTitle }}</div>
+      <h1 class="page-title" id="page-title" tabindex="-1">{{ pageTitle }}</h1>
     </div>
   </div>
 
   @if (error()) {
-    <div class="alert-error">{{ error() }}</div>
+    <div class="alert-error" role="alert">{{ error() }}</div>
   }
 
-  <div class="card form-card">
+  @if (submitted() && hasErrors()) {
+    <div class="alert-error" role="alert" tabindex="-1" #errorSummary>
+      <p class="summary-title">Hay {{ errorList().length }} {{ errorList().length === 1 ? 'error' : 'errores' }} en el formulario:</p>
+      <ul>
+        @for (e of errorList(); track e.field) {
+          <li><a href="#{{ e.field }}" (click)="focusField($event, e.field)">{{ e.message }}</a></li>
+        }
+      </ul>
+    </div>
+  }
+
+  <form class="card form-card" (ngSubmit)="onSubmit()" novalidate aria-labelledby="page-title">
+    <p class="required-hint">Los campos marcados con <span aria-hidden="true">*</span><span class="sr-only">asterisco</span> son obligatorios.</p>
+
     <div class="form-grid">
       <div class="form-group">
-        <div class="fake-label">Nombre del plato</div>
-        <input type="text" class="form-control" [(ngModel)]="form.name" name="name" placeholder="Ensalada César" />
+        <label for="name">Nombre del plato <span class="required" aria-hidden="true">*</span></label>
+        <input id="name" type="text" class="form-control" [(ngModel)]="form.name" name="name"
+          placeholder="Ensalada César" required autocomplete="off"
+          [attr.aria-invalid]="errors().name ? 'true' : null"
+          [attr.aria-describedby]="errors().name ? 'name-error' : null" />
+        @if (errors().name) {
+          <p class="field-error" id="name-error">{{ errors().name }}</p>
+        }
       </div>
 
       <div class="form-group">
-        <div class="fake-label">Precio (€)</div>
-        <input type="number" class="form-control" [(ngModel)]="form.price" name="price" />
+        <label for="price">Precio (€) <span class="required" aria-hidden="true">*</span></label>
+        <input id="price" type="number" class="form-control" [(ngModel)]="form.price" name="price"
+          min="0.01" step="0.01" inputmode="decimal" required
+          [attr.aria-invalid]="errors().price ? 'true' : null"
+          [attr.aria-describedby]="errors().price ? 'price-error' : null" />
+        @if (errors().price) {
+          <p class="field-error" id="price-error">{{ errors().price }}</p>
+        }
       </div>
 
       <div class="form-group">
-        <div class="fake-label">Categoría</div>
-        <select class="form-control" [(ngModel)]="form.category" name="category">
+        <label for="category">Categoría</label>
+        <select id="category" class="form-control" [(ngModel)]="form.category" name="category">
           @for (c of categories; track c) {
             <option [value]="c">{{ getCategoryLabel(c) }}</option>
           }
@@ -34,58 +59,76 @@
       </div>
 
       <div class="form-group">
-        <div class="fake-label">Disponible</div>
-        <select class="form-control" [(ngModel)]="form.available" name="available">
+        <label for="available">Disponible</label>
+        <select id="available" class="form-control" [(ngModel)]="form.available" name="available">
           <option [ngValue]="true">Sí</option>
           <option [ngValue]="false">No</option>
         </select>
       </div>
 
       <div class="form-group form-full">
-        <div class="fake-label">Descripción (opcional)</div>
-        <textarea class="form-control" [(ngModel)]="form.description" name="description" rows="3" placeholder="Una deliciosa ensalada con..."></textarea>
+        <label for="description">Descripción (opcional)</label>
+        <textarea id="description" class="form-control" [(ngModel)]="form.description" name="description" rows="3" placeholder="Una deliciosa ensalada con..."></textarea>
       </div>
     </div>
 
-    <div class="ingredients-section">
-      <div class="fake-subtitle">Ingredientes del plato</div>
+    <fieldset class="ingredients-section">
+      <legend class="fake-subtitle">Ingredientes del plato</legend>
 
       @if (form.ingredients.length > 0) {
-        <div class="ingredient-chips">
+        <ul class="ingredient-chips" aria-label="Ingredientes añadidos">
           @for (ing of form.ingredients; track ing.ingredientId) {
-            <div class="ingredient-chip">
+            <li class="ingredient-chip">
               <span>{{ getIngredientName(ing.ingredientId) }} — {{ ing.quantity }}</span>
-              <div class="chip-remove" (click)="removeIngredient(ing.ingredientId)">
-                <lucide-icon name="trash-2" [size]="12"></lucide-icon>
-              </div>
-            </div>
+              <button type="button" class="chip-remove" (click)="removeIngredient(ing.ingredientId)"
+                [attr.aria-label]="'Eliminar ingrediente ' + getIngredientName(ing.ingredientId)">
+                <lucide-icon name="trash-2" [size]="12" aria-hidden="true"></lucide-icon>
+              </button>
+            </li>
           }
-        </div>
+        </ul>
+      } @else {
+        <p class="empty-hint">Aún no se ha añadido ningún ingrediente.</p>
       }
 
       <div class="add-ingredient-row">
-        <select class="form-control" [(ngModel)]="newIngredientId" name="newIngredientId">
-          <option value="">Seleccionar ingrediente</option>
-          @for (i of ingredientStore.ingredients(); track i.id) {
-            <option [value]="i.id">{{ i.name }} ({{ i.unit }})</option>
-          }
-        </select>
-        <input type="number" class="form-control qty-input" [(ngModel)]="newIngredientQty" name="newIngredientQty" placeholder="Cant." />
-        <div class="btn btn-secondary btn-sm" (click)="addIngredient()">
-          <lucide-icon name="plus" [size]="14"></lucide-icon>
+        <div class="form-group grow">
+          <label for="newIngredientId">Ingrediente</label>
+          <select id="newIngredientId" class="form-control" [(ngModel)]="newIngredientId" name="newIngredientId"
+            [attr.aria-invalid]="ingredientError() ? 'true' : null"
+            [attr.aria-describedby]="ingredientError() ? 'ingredient-error' : null">
+            <option value="">Seleccionar ingrediente</option>
+            @for (i of ingredientStore.ingredients(); track i.id) {
+              <option [value]="i.id">{{ i.name }} ({{ i.unit }})</option>
+            }
+          </select>
         </div>
+        <div class="form-group">
+          <label for="newIngredientQty">Cantidad</label>
+          <input id="newIngredientQty" type="number" class="form-control qty-input" [(ngModel)]="newIngredientQty"
+            name="newIngredientQty" min="0.01" step="any" placeholder="Cant." />
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="addIngredient()">
+          <lucide-icon name="plus" [size]="14" aria-hidden="true"></lucide-icon>
+          Añadir ingrediente
+        </button>
       </div>
-    </div>
+      @if (ingredientError()) {
+        <p class="field-error" id="ingredient-error">{{ ingredientError() }}</p>
+      }
+    </fieldset>
+
+    <div class="sr-only" role="status" aria-live="polite">{{ liveMessage() }}</div>
 
     <div class="form-actions">
-      <div class="btn btn-secondary" [routerLink]="listUrl">Cancelar</div>
-      <div class="btn btn-primary" (click)="onSubmit()">
+      <a class="btn btn-secondary" [routerLink]="listUrl">Cancelar</a>
+      <button type="submit" class="btn btn-primary" [disabled]="loading()" [attr.aria-busy]="loading()">
         @if (loading()) {
           Guardando...
         } @else {
           Guardar
         }
-      </div>
+      </button>
     </div>
-  </div>
+  </form>
 </div>

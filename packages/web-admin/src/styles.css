@@ -262,3 +262,44 @@ table tr:hover td {
   display: flex;
   gap: 8px;
 }
+
+/* Foco visible (WCAG 2.4.7 / 2.4.11) */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.form-control:focus-visible {
+  outline-offset: 0;
+}
+
+button.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Enlace "saltar al contenido" (WCAG 2.4.1) */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: var(--green-light);
+  color: #0c0e14;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  top: 8px;
+  color: #0c0e14;
+}
+
+main:focus {
+  outline: none;
+}

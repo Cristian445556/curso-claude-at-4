@@ -18,6 +18,11 @@ export class ShellComponent implements OnInit {
   readonly restaurantStore = inject(RestaurantStore)
   private readonly router = inject(Router)
 
+  skipToMain(event: Event): void {
+    event.preventDefault()
+    document.getElementById('main-content')?.focus()
+  }
+
   expandedRestaurantId = signal<string | null>(null)
 
   readonly isAdmin = computed(() => this.authStore.userRole() === 'admin')
